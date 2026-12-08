@@ -117,7 +117,7 @@ export function radarItemHtml(
   const { who, what } = radarText(alert, nameOf);
   const target = alert.agents[alert.agents.length - 1].agentId;
   return `
-            <li class="radar radar-${alert.severity === "hard" ? "hard" : "soft"}">
+            <li class="radar radar-${alert.severity === "hard" ? "hard" : "soft"}" data-key="r:${esc(alert.alertId)}">
               <button type="button" class="row-main" data-agent-id="${esc(target)}">
                 <span class="who">⚠ ${esc(who)}</span>
                 <span class="what">${esc(what)}</span>

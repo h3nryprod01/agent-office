@@ -3553,3 +3553,32 @@ body:not([data-view="office"]):not([data-view="inbox"]) .queue-panel {
     font-size: 10px;
   }
 }
+
+/* close button: only on the floating card of the non-office screens */
+.queue-panel .queue-close {
+  display: none;
+  float: right;
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 14px;
+  cursor: pointer;
+  min-width: 32px;
+  min-height: 32px;
+}
+body:not([data-view="office"]):not([data-view="inbox"]) .queue-panel .queue-close {
+  display: inline-block;
+}
+.queue-panel:focus {
+  outline: none; /* focus parks here when a row goes away */
+}
+@media (max-width: 760px) {
+  body:not([data-view="office"]):not([data-view="inbox"]) .queue-panel,
+  body[data-view="office"] .queue-panel {
+    max-height: 25vh;
+  }
+  .queue-panel .queue-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

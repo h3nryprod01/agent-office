@@ -203,6 +203,46 @@ describe("keyboard and touch", () => {
     expect(store.respond).not.toHaveBeenCalled();
   });
 
+  it("a detail that changes every tick does not re-lay the rows, so ✓/✗ and A/D keep working", () => {
+    const store = fakeStore([pending("ap-1", "s-1")]);
+    const q = mountInterventionQueue(root, () => {}, store, undefined, undefined, { now: () => clock });
+    const withDetail = (d: string) => {
+      const a = agent("coder-02", "s-2", "error");
+      return stateOf({ ...a, statusDetail: d } as AgentModel);
+    };
+    q.render(withDetail("tool 0"));
+    clock += ARM_MS + 1;
+    const allowBtn = root.querySelector<HTMLElement>('[data-decision="allow"]')!;
+    for (let i = 1; i <= 5; i++) {
+      clock += 300;
+      q.render(withDetail(`tool ${i}`)); // same agent, new detail each tick
+      expect(root.querySelector('[data-decision="allow"]')).toBe(allowBtn); // DOM untouched
+      expect(root.querySelector(".status-error .what")!.textContent).toBe(`tool ${i}`); // but the text is current
+    }
+    press("j");
+    press("a");
+    expect(store.respond).toHaveBeenCalledWith("ap-1", "allow");
+  });
+
+  it("J/K leave a focused text field alone, and the floating card can be closed until something new arrives", () => {
+    const store = fakeStore([pending("ap-1", "s-1")]);
+    const q = mountInterventionQueue(root, () => {}, store, undefined, undefined, { now: () => clock });
+    document.body.dataset.view = "kanban";
+    q.render(stateOf());
+    const input = document.getElementById("typing") as HTMLInputElement;
+    input.focus();
+    press("j"); // target is body but the field has focus
+    expect(document.activeElement).toBe(input);
+    root.querySelector<HTMLElement>("[data-queue-close]")!.click();
+    expect(root.hidden).toBe(true);
+    q.render(stateOf()); // same list: stays closed
+    expect(root.hidden).toBe(true);
+    (store as unknown as { list: () => PendingApproval[] }).list = () => [pending("ap-1", "s-1"), pending("ap-9", "s-9")]; // something new
+    q.render(stateOf());
+    expect(root.hidden).toBe(false);
+    delete document.body.dataset.view;
+  });
+
   it("touch targets are at least 44px on a phone", () => {
     const css = styleCss;
     const phone = css.slice(css.indexOf("@media (max-width: 760px)"));

@@ -657,4 +657,5 @@ export const en = {
   "panel.belongsTo": " · belongs to ",
   "panel.workItem": "Work item",
   "panel.transcript": "Transcript",
+  "queue.close": "Close",
 };

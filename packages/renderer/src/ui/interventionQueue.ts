@@ -60,6 +60,7 @@ export function mountInterventionQueue(
   // when the rows last changed under the pointer: any answer (click or key) inside ARM_MS of it is
   // ignored, so a double-click or a held key cannot hit the command that just took the answered one's place
   let relaidAt = 0;
+  let closedSig: string | null = null; // the floating card on other screens was closed at this list
   root.classList.add("queue-panel");
   root.hidden = true;
   root.tabIndex = -1; // focus parks here when the focused row disappears
@@ -76,6 +77,11 @@ export function mountInterventionQueue(
     if (dismiss?.dataset.alertDismiss && policyAlerts) {
       policyAlerts.dismiss(dismiss.dataset.alertDismiss);
       lastSig = "";
+      return;
+    }
+    if (target.closest("[data-queue-close]")) {
+      closedSig = lastSig; // stays closed until something new arrives
+      root.hidden = true;
       return;
     }
     // ✓/✗ first: a decision click must not double as a pan/select click
@@ -96,7 +102,7 @@ export function mountInterventionQueue(
 
   // J/K walk the rows, A/D answer the approval under focus. Never while typing, never with a modifier.
   document.addEventListener("keydown", (ev) => {
-    if (root.hidden || ev.defaultPrevented || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey || typing(ev.target)) return;
+    if (root.hidden || ev.defaultPrevented || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey || typing(ev.target) || typing(document.activeElement)) return;
     const key = ev.key.toLowerCase();
     const rows = [...root.querySelectorAll<HTMLElement>("li .row-main")];
     if (key === "j" || key === "k") {
@@ -144,7 +150,9 @@ export function mountInterventionQueue(
         alerts.map((a) => a.id).join("") +
         collisionRows +
         pending.map((p) => p.id).join("") +
-        queue.map((a) => `${a.agentId}\x00${a.status}\x00${a.statusDetail ?? ""}`).join("\x01");
+        queue.map((a) => `${a.agentId}\x00${a.status}`).join("\x01"); // statusDetail is patched in place below: a changing detail must not re-lay the rows
+      const view = document.body.dataset.view ?? "office";
+      root.hidden = closedSig !== null && closedSig === sig && view !== "inbox" && view !== "office";
       if (sig !== lastSig) {
         lastSig = sig;
         relaidAt = clock();
@@ -178,7 +186,7 @@ export function mountInterventionQueue(
           )
           .join("");
         root.innerHTML = `
-          <h2>${t("queue.title")} <span class="count">${queue.length + pending.length + alerts.length + collisions.length}</span></h2>
+          <h2>${t("queue.title")} <span class="count">${queue.length + pending.length + alerts.length + collisions.length}</span><button type="button" class="queue-close" data-queue-close title="${esc(t("queue.close"))}" aria-label="${esc(t("queue.close"))}">✕</button></h2>
           <ul>${alertItems}${approvalItems}${collisionRows}${queue
             .map(
               (a) => `
@@ -206,7 +214,12 @@ export function mountInterventionQueue(
       for (const li of root.querySelectorAll<HTMLElement>("[data-agent-id]")) {
         const agent = byId.get(li.dataset.agentId!);
         const since = li.querySelector(".since");
-        if (agent && since) since.textContent = formatSince(agent.statusSince, now);
+        if (agent && since) {
+          since.textContent = formatSince(agent.statusSince, now);
+          const what = li.querySelector(".what");
+          const detail = agent.statusDetail ?? t(`status.${agent.status}` as never);
+          if (what && what.textContent !== detail) what.textContent = detail;
+        }
       }
     },
   };

@@ -651,4 +651,5 @@ export const vi: Record<string, string> = {
   "panel.belongsTo": " · thuộc ",
   "panel.workItem": "Work item",
   "panel.transcript": "Bản ghi",
+  "queue.close": "Đóng",
 };
