@@ -60,6 +60,7 @@ export function mountInterventionQueue(
   // when the rows last changed under the pointer: any answer (click or key) inside ARM_MS of it is
   // ignored, so a double-click or a held key cannot hit the command that just took the answered one's place
   let relaidAt = 0;
+  let currentSig = ""; // signature of the list as of the last render
   let closedSig: string | null = null; // the floating card on other screens was closed at this list
   root.classList.add("queue-panel");
   root.hidden = true;
@@ -80,7 +81,7 @@ export function mountInterventionQueue(
       return;
     }
     if (target.closest("[data-queue-close]")) {
-      closedSig = lastSig; // stays closed until something new arrives
+      closedSig = currentSig; // stays closed until the list changes
       root.hidden = true;
       return;
     }
@@ -150,8 +151,9 @@ export function mountInterventionQueue(
         alerts.map((a) => a.id).join("") +
         collisionRows +
         pending.map((p) => p.id).join("") +
-        queue.map((a) => `${a.agentId}\x00${a.status}`).join("\x01"); // statusDetail is patched in place below: a changing detail must not re-lay the rows
+        queue.map((a) => `${a.agentId}\x00${a.status}`).sort().join("\x01"); // sorted: two erroring agents swapping places must not re-lay the rows // statusDetail is patched in place below: a changing detail must not re-lay the rows
       const view = document.body.dataset.view ?? "office";
+      currentSig = sig;
       root.hidden = closedSig !== null && closedSig === sig && view !== "inbox" && view !== "office";
       if (sig !== lastSig) {
         lastSig = sig;

@@ -224,6 +224,20 @@ describe("keyboard and touch", () => {
     expect(store.respond).toHaveBeenCalledWith("ap-1", "allow");
   });
 
+  it("two erroring agents swapping order do not re-lay the rows", () => {
+    const store = fakeStore([pending("ap-1", "s-1")]);
+    const q = mountInterventionQueue(root, () => {}, store, undefined, undefined, { now: () => clock });
+    const two = (a: number, b: number) =>
+      stateOf({ ...agent("coder-01", "s-1", "error"), statusSince: a } as AgentModel, { ...agent("coder-02", "s-2", "error"), statusSince: b } as AgentModel);
+    q.render(two(1, 2));
+    clock += ARM_MS + 1;
+    const allowBtn = root.querySelector<HTMLElement>('[data-decision="allow"]')!;
+    q.render(two(5, 2)); // coder-01 failed again: it now sorts after coder-02
+    expect(root.querySelector('[data-decision="allow"]')).toBe(allowBtn);
+    allowBtn.click();
+    expect(store.respond).toHaveBeenCalledWith("ap-1", "allow");
+  });
+
   it("J/K leave a focused text field alone, and the floating card can be closed until something new arrives", () => {
     const store = fakeStore([pending("ap-1", "s-1")]);
     const q = mountInterventionQueue(root, () => {}, store, undefined, undefined, { now: () => clock });
@@ -233,7 +247,7 @@ describe("keyboard and touch", () => {
     input.focus();
     press("j"); // target is body but the field has focus
     expect(document.activeElement).toBe(input);
-    root.querySelector<HTMLElement>("[data-queue-close]")!.click();
+    root.querySelector<HTMLElement>("[data-queue-close]")!.click(); // even right after an answer forced a re-lay
     expect(root.hidden).toBe(true);
     q.render(stateOf()); // same list: stays closed
     expect(root.hidden).toBe(true);
