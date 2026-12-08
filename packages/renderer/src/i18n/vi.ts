@@ -644,4 +644,11 @@ export const vi: Record<string, string> = {
   "firstRun.demoLabel": "DỮ LIỆU MẪU",
   "firstRun.demoNote": "Các agent này là kịch bản demo, không phải phiên của bạn. Chúng biến mất khi có phiên thật.",
   "firstRun.exit": "Thoát bản mẫu",
+  "nav.inbox": "Chờ bạn",
+  "queue.empty": "Không ai đang chờ bạn.",
+  "queue.keys": "J/K chọn · A cho phép · D từ chối",
+  "app.title": "Agent Office",
+  "panel.belongsTo": " · thuộc ",
+  "panel.workItem": "Work item",
+  "panel.transcript": "Bản ghi",
 };

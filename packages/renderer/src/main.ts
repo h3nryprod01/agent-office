@@ -1,4 +1,4 @@
-import { t } from "./i18n";
+import { getLang, t } from "./i18n";
 import { INITIAL_STATE, type OfficeState } from "./sim/model";
 import { reduce } from "./sim/reducer";
 import { filterStateByRepo } from "./sim/selectors";
@@ -19,7 +19,7 @@ import { mountNavbar, type NavItem } from "./ui/navbar";
 import { mountKanban, type KanbanItem } from "./ui/kanban";
 import { mountActivityLog, type TranscriptRow } from "./ui/activityLog";
 import { mountSettings, type HarnessStatus } from "./ui/settings";
-import { mountInterventionQueue } from "./ui/interventionQueue";
+import { mountInterventionQueue, shouldOpenInbox, waitingCount } from "./ui/interventionQueue";
 import { mountNotifier } from "./ui/notify";
 import { mountOrgChart } from "./ui/orgchart";
 import { mountBuildingView } from "./ui/buildingView";
@@ -213,10 +213,11 @@ async function boot(): Promise<void> {
   // R13-B: navbar rail + kanban view. The navbar emits a key; setView maps it
   // to body[data-view] (CSS shows/hides the matching panel).
   //
-  // Always opens to the office — a later decision overriding an earlier "open to
-  // the board" call. A refresh must always land on the
-  // office, live or mock.
+  // Opens to the office, live or mock — unless an agent is already waiting on you: then the
+  // "Needs you" inbox opens instead (decision 2026-12-08, replacing "a refresh always lands on
+  // the office"). Nobody waiting keeps the old behaviour. See the 4 Hz tick below.
   const navbarItems: NavItem[] = [
+    { key: "inbox", icon: "❗", label: t("nav.inbox") },
     { key: "office", icon: "🏢", label: t("nav.office") },
     { key: "projects", icon: "🧭", label: t("nav.projects") }, // lane L5
     { key: "kanban", icon: "🗂", label: t("nav.board") },
@@ -276,7 +277,9 @@ async function boot(): Promise<void> {
     active: homeView,
     onSelect: (key) => setView(key),
   });
-  function setView(key: string): void {
+  let userMoved = false; // set by any navigation that is not the automatic inbox opening
+  function setView(key: string, auto = false): void {
+    if (!auto) userMoved = true;
     document.body.dataset.view = key;
     navbar.select(key);
     if (key === "kanban") kanban.refresh();
@@ -323,7 +326,9 @@ async function boot(): Promise<void> {
   // declared just above. Called any earlier it works purely by luck — homeView
   // happens never to be "costs" or "settings", and the day it is, boot dies on a
   // TDZ ReferenceError with nothing on screen to explain why.
-  setView(homeView);
+  setView(homeView, true);
+  const bootedAt = Date.now();
+  document.documentElement.lang = getLang();
 
   // lane L7: `#doc=<project>/<path>` deep links (kanban cards, messages) open that document
   const openDocFromHash = (): void => {
@@ -520,7 +525,11 @@ async function boot(): Promise<void> {
   // jumps to that repo's tab (unless "All" already shows it) and pans there.
   const queue = mountInterventionQueue(
     document.querySelector<HTMLElement>("#queue-panel")!,
-    focusAgent,
+    // the 3D office and side panel only exist on the office screen: go there first
+    (agentId) => {
+      if ((document.body.dataset.view ?? "office") !== "office") setView("office");
+      focusAgent(agentId);
+    },
     approvals,
     policyAlerts, // lane L2
     radar, // lane L4
@@ -627,6 +636,11 @@ async function boot(): Promise<void> {
       }
     }
     queue.render(current());
+    // count on the nav badge + tab title, never counting the labelled sample
+    const waiting = waitingCount(withoutDemo(current()), { approvals, policyAlerts, radar });
+    navbar.setBadge("inbox", waiting);
+    document.title = waiting > 0 ? `(${waiting}) ${t("app.title")}` : t("app.title");
+    if (shouldOpenInbox({ homeView, userMoved, elapsedMs: Date.now() - bootedAt, waiting })) setView("inbox", true);
     notifier.sync(withoutDemo(current())); // lane I: the labelled sample must never raise an OS toast or dock badge
     sidePanel.render(current(), replayView?.now);
     tabs.render(current());

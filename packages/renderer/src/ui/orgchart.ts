@@ -92,7 +92,7 @@ function nodeHtml(n: OrgNode): string {
       <span class="org-node" data-agent-id="${esc(a.agentId)}">
         ${icon ? `<span class="org-harness" title="${esc(a.harness!)}">${icon}</span>` : ""}
         <span class="org-name">${esc(a.name)}</span>
-        <span class="status-chip status-${esc(a.status)}">${esc(a.status)}</span>
+        <span class="status-chip status-${esc(a.status)}">${esc(t(`status.${a.status}` as never))}</span>
       </span>
       ${n.children.length ? `<ul>${n.children.map(nodeHtml).join("")}</ul>` : ""}
     </li>`;

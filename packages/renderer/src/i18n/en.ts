@@ -650,4 +650,11 @@ export const en = {
   "firstRun.demoLabel": "SAMPLE DATA",
   "firstRun.demoNote": "These agents are a scripted demo, not your sessions. They disappear when a real session starts.",
   "firstRun.exit": "Exit sample",
+  "nav.inbox": "Needs you",
+  "queue.empty": "Nobody is waiting on you.",
+  "queue.keys": "J/K move · A allow · D deny",
+  "app.title": "Agent Office",
+  "panel.belongsTo": " · belongs to ",
+  "panel.workItem": "Work item",
+  "panel.transcript": "Transcript",
 };
