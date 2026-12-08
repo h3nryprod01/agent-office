@@ -60,8 +60,8 @@ export function mountInterventionQueue(
   // when the rows last changed under the pointer: any answer (click or key) inside ARM_MS of it is
   // ignored, so a double-click or a held key cannot hit the command that just took the answered one's place
   let relaidAt = 0;
-  let currentSig = ""; // signature of the list as of the last render
-  let closedSig: string | null = null; // the floating card on other screens was closed at this list
+  let currentKeys: string[] = []; // every item in the list as of the last render
+  let closedKeys: Set<string> | null = null; // the floating card was closed with exactly these items on it
   root.classList.add("queue-panel");
   root.hidden = true;
   root.tabIndex = -1; // focus parks here when the focused row disappears
@@ -81,7 +81,7 @@ export function mountInterventionQueue(
       return;
     }
     if (target.closest("[data-queue-close]")) {
-      closedSig = currentSig; // stays closed until the list changes
+      closedKeys = new Set(currentKeys); // stays closed until an item arrives that was not on it
       root.hidden = true;
       return;
     }
@@ -153,8 +153,16 @@ export function mountInterventionQueue(
         pending.map((p) => p.id).join("") +
         queue.map((a) => `${a.agentId}\x00${a.status}`).sort().join("\x01"); // sorted: two erroring agents swapping places must not re-lay the rows // statusDetail is patched in place below: a changing detail must not re-lay the rows
       const view = document.body.dataset.view ?? "office";
-      currentSig = sig;
-      root.hidden = closedSig !== null && closedSig === sig && view !== "inbox" && view !== "office";
+      // a new request, alert or collision, or an erroring agent failing again (new statusSince), reopens the card;
+      // the list only shrinking does not
+      currentKeys = [
+        ...alerts.map((a) => `p:${a.id}`),
+        ...collisions.map((c) => `r:${c.alertId}`),
+        ...pending.map((p) => `a:${p.id}`),
+        ...queue.map((a) => `g:${a.agentId}:${a.status}:${a.statusSince}`),
+      ];
+      if (closedKeys && currentKeys.some((k) => !closedKeys!.has(k))) closedKeys = null;
+      root.hidden = closedKeys !== null && view !== "inbox" && view !== "office";
       if (sig !== lastSig) {
         lastSig = sig;
         relaidAt = clock();

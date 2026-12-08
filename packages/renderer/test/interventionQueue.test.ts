@@ -257,6 +257,26 @@ describe("keyboard and touch", () => {
     delete document.body.dataset.view;
   });
 
+  it("the close button stays in view while the floating card scrolls (sticky title row)", () => {
+    expect(styleCss).toMatch(/\.queue-panel h2 \{[^}]*position:\s*sticky/);
+  });
+
+  it("a closed card stays closed when the list only shrinks, reopens for a new item or a repeated error", () => {
+    document.body.dataset.view = "kanban";
+    const store = fakeStore([pending("ap-1", "s-1"), pending("ap-2", "s-2")]);
+    const q = mountInterventionQueue(root, () => {}, store, undefined, undefined, { now: () => clock });
+    const err = (since: number) => stateOf({ ...agent("coder-09", "s-9", "error"), statusSince: since } as AgentModel);
+    q.render(err(1));
+    root.querySelector<HTMLElement>("[data-queue-close]")!.click();
+    expect(root.hidden).toBe(true);
+    (store as unknown as { list: () => PendingApproval[] }).list = () => [pending("ap-1", "s-1")]; // ap-2 expired
+    q.render(err(1));
+    expect(root.hidden).toBe(true); // only shrank
+    q.render(err(7)); // the same agent failed again
+    expect(root.hidden).toBe(false);
+    delete document.body.dataset.view;
+  });
+
   it("touch targets are at least 44px on a phone", () => {
     const css = styleCss;
     const phone = css.slice(css.indexOf("@media (max-width: 760px)"));
