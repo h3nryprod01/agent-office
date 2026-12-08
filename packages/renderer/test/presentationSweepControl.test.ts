@@ -12,4 +12,4 @@ it("with the switch OFF the fixture's names are on screen", async () => {
   const hits = SENSITIVE.filter((s) => surface.includes(s));
   expect(hits).toEqual(expect.arrayContaining(SENSITIVE.filter((x) => x !== "secret-merger")));
   expect(document.body.dataset.presentation).toBeUndefined();
-});
+}, 30_000); // clicks every button the app has: more screens and rows, more time
