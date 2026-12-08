@@ -155,6 +155,11 @@ describe("keyboard and touch", () => {
     press("a");
     expect(store.respond).toHaveBeenCalledWith("ap-1", "allow");
     q.render(state); // the answered row is gone; focus stays in the list, on the row that took its place
+    press("d"); // ...but a second key right behind the first must not answer a command nobody looked at
+    expect(store.respond).toHaveBeenCalledTimes(1);
+    clock += ARM_MS + 1;
+    press("d", document.body, { repeat: true }); // a held key never answers
+    expect(store.respond).toHaveBeenCalledTimes(1);
     press("d");
     expect(store.respond).toHaveBeenCalledWith("ap-2", "deny");
   });

@@ -57,6 +57,9 @@ export function mountInterventionQueue(
   const clock = opts.now ?? Date.now;
   // when each approval first showed up: a click or key inside ARM_MS is ignored (same guard as the cards)
   const born = new Map<string, number>();
+  // focus that slid onto a neighbouring row after an answer (not J/K): A/D wait ARM_MS so a held or
+  // double-tapped key cannot approve the command that just took the answered one's place
+  let focusArmedAt = 0;
   root.classList.add("queue-panel");
   root.hidden = true;
   // Signature of the last-rendered list. DOM is only replaced when the list
@@ -92,7 +95,7 @@ export function mountInterventionQueue(
 
   // J/K walk the rows, A/D answer the approval under focus. Never while typing, never with a modifier.
   document.addEventListener("keydown", (ev) => {
-    if (root.hidden || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || typing(ev.target)) return;
+    if (root.hidden || ev.defaultPrevented || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey || typing(ev.target)) return;
     const key = ev.key.toLowerCase();
     const rows = [...root.querySelectorAll<HTMLElement>("li .row-main")];
     if (key === "j" || key === "k") {
@@ -103,7 +106,7 @@ export function mountInterventionQueue(
       ev.preventDefault();
     } else if (key === "a" || key === "d") {
       const id = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("li[data-approval]")?.dataset.approval;
-      if (!id || !root.contains(document.activeElement)) return;
+      if (!id || !root.contains(document.activeElement) || clock() - focusArmedAt < ARM_MS) return;
       answer(id, key === "a" ? "allow" : "deny");
       ev.preventDefault();
     }
@@ -190,7 +193,9 @@ export function mountInterventionQueue(
         `;
         if (focusAt >= 0) {
           const rows = [...root.querySelectorAll<HTMLElement>("li")];
-          const row = rows.find((r) => r.dataset.key === focusKey) ?? rows[Math.min(focusAt, rows.length - 1)];
+          const same = rows.find((r) => r.dataset.key === focusKey);
+          const row = same ?? rows[Math.min(focusAt, rows.length - 1)];
+          if (!same) focusArmedAt = clock();
           row?.querySelector<HTMLElement>(".row-main")?.focus();
         }
       }
