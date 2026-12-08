@@ -57,11 +57,12 @@ export function mountInterventionQueue(
   const clock = opts.now ?? Date.now;
   // when each approval first showed up: a click or key inside ARM_MS is ignored (same guard as the cards)
   const born = new Map<string, number>();
-  // focus that slid onto a neighbouring row after an answer (not J/K): A/D wait ARM_MS so a held or
-  // double-tapped key cannot approve the command that just took the answered one's place
-  let focusArmedAt = 0;
+  // when the rows last changed under the pointer: any answer (click or key) inside ARM_MS of it is
+  // ignored, so a double-click or a held key cannot hit the command that just took the answered one's place
+  let relaidAt = 0;
   root.classList.add("queue-panel");
   root.hidden = true;
+  root.tabIndex = -1; // focus parks here when the focused row disappears
   // Signature of the last-rendered list. DOM is only replaced when the list
   // itself changes — the ticking "since" counters update in place — so a
   // click can't land on a node that a timer render just detached.
@@ -88,7 +89,7 @@ export function mountInterventionQueue(
   });
 
   function answer(id: string, decision: "allow" | "deny"): void {
-    if (!approvals || clock() - (born.get(id) ?? 0) < ARM_MS) return;
+    if (!approvals || clock() - (born.get(id) ?? 0) < ARM_MS || clock() - relaidAt < ARM_MS) return;
     void approvals.respond(id, decision);
     lastSig = ""; // force re-render on the next tick
   }
@@ -106,7 +107,7 @@ export function mountInterventionQueue(
       ev.preventDefault();
     } else if (key === "a" || key === "d") {
       const id = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("li[data-approval]")?.dataset.approval;
-      if (!id || !root.contains(document.activeElement) || clock() - focusArmedAt < ARM_MS) return;
+      if (!id || !root.contains(document.activeElement) || clock() - relaidAt < ARM_MS) return;
       answer(id, key === "a" ? "allow" : "deny");
       ev.preventDefault();
     }
@@ -146,6 +147,7 @@ export function mountInterventionQueue(
         queue.map((a) => `${a.agentId}\x00${a.status}\x00${a.statusDetail ?? ""}`).join("\x01");
       if (sig !== lastSig) {
         lastSig = sig;
+        relaidAt = clock();
         const approvalItems = pending
           .map(
             (p) => `
@@ -193,10 +195,9 @@ export function mountInterventionQueue(
         `;
         if (focusAt >= 0) {
           const rows = [...root.querySelectorAll<HTMLElement>("li")];
+          // the focused row went away: park focus on the panel, never on the neighbour that slid into its place
           const same = rows.find((r) => r.dataset.key === focusKey);
-          const row = same ?? rows[Math.min(focusAt, rows.length - 1)];
-          if (!same) focusArmedAt = clock();
-          row?.querySelector<HTMLElement>(".row-main")?.focus();
+          (same?.querySelector<HTMLElement>(".row-main") ?? root).focus();
         }
       }
 

@@ -154,14 +154,29 @@ describe("keyboard and touch", () => {
     clock += ARM_MS + 1;
     press("a");
     expect(store.respond).toHaveBeenCalledWith("ap-1", "allow");
-    q.render(state); // the answered row is gone; focus stays in the list, on the row that took its place
-    press("d"); // ...but a second key right behind the first must not answer a command nobody looked at
-    expect(store.respond).toHaveBeenCalledTimes(1);
+    q.render(state); // the answered row is gone: focus parks on the panel, not on the neighbour
+    expect(document.activeElement).toBe(root);
     clock += ARM_MS + 1;
+    press("d");
+    expect(store.respond).toHaveBeenCalledTimes(1);
+    press("j");
     press("d", document.body, { repeat: true }); // a held key never answers
     expect(store.respond).toHaveBeenCalledTimes(1);
     press("d");
     expect(store.respond).toHaveBeenCalledWith("ap-2", "deny");
+  });
+
+  it("a click right after the rows changed cannot hit the command that slid into place", () => {
+    const { store, q } = setup([pending("ap-1", "s-1"), pending("ap-2", "s-2")]);
+    const state = stateOf(agent("coder-01", "s-1"), agent("coder-02", "s-2"));
+    clock += ARM_MS + 1;
+    root.querySelector<HTMLElement>('[data-approval-id="ap-1"][data-decision="allow"]')!.click();
+    q.render(state); // ap-2 is now where ap-1's buttons were
+    root.querySelector<HTMLElement>('[data-approval-id="ap-2"][data-decision="allow"]')!.click();
+    expect(store.respond).toHaveBeenCalledTimes(1);
+    clock += ARM_MS + 1;
+    root.querySelector<HTMLElement>('[data-approval-id="ap-2"][data-decision="allow"]')!.click();
+    expect(store.respond).toHaveBeenCalledTimes(2);
   });
 
   it("D denies, and shortcuts respect the arm window", () => {

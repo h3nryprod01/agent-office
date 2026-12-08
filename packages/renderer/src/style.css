@@ -3474,10 +3474,11 @@ body[data-view="inbox"] .queue-panel {
   position: static;
   margin-left: var(--nav-w);
   width: calc(100vw - var(--nav-w));
-  min-height: 100vh;
+  height: 100vh;
+  overflow: auto; /* body is overflow:hidden: the page scrolls itself */
   border: none;
   border-radius: 0;
-  padding: 24px 28px;
+  padding: 24px 28px 200px; /* clears the fixed PM chat dock */
   font-size: 15px;
 }
 body[data-view="inbox"] .queue-panel ul {
@@ -3519,8 +3520,9 @@ body:not([data-view="office"]):not([data-view="inbox"]) .queue-panel {
   body[data-view="inbox"] .queue-panel {
     margin-left: 0;
     width: 100vw;
-    min-height: calc(100vh - 56px);
-    padding: 16px 12px 72px;
+    height: calc(100vh - 56px);
+    height: calc(100dvh - 56px);
+    padding: 16px 12px 150px;
   }
   body:not([data-view="office"]):not([data-view="inbox"]) .queue-panel,
   body[data-view="office"] .queue-panel {
