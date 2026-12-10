@@ -277,6 +277,24 @@ describe("keyboard and touch", () => {
     delete document.body.dataset.view;
   });
 
+  it("a closed card that reopens is armed: a click right under the pointer is ignored", () => {
+    document.body.dataset.view = "kanban";
+    const store = fakeStore([pending("ap-1", "s-1")]);
+    const q = mountInterventionQueue(root, () => {}, store, undefined, undefined, { now: () => clock });
+    const err = (since: number) => stateOf({ ...agent("coder-09", "s-9", "error"), statusSince: since } as AgentModel);
+    q.render(err(1));
+    clock += ARM_MS + 1;
+    root.querySelector<HTMLElement>("[data-queue-close]")!.click();
+    q.render(err(7)); // the same agent failed again: the card pops back, the list itself did not change
+    expect(root.hidden).toBe(false);
+    root.querySelector<HTMLElement>('[data-decision="allow"]')!.click();
+    expect(store.respond).not.toHaveBeenCalled();
+    clock += ARM_MS + 1;
+    root.querySelector<HTMLElement>('[data-decision="allow"]')!.click();
+    expect(store.respond).toHaveBeenCalledWith("ap-1", "allow");
+    delete document.body.dataset.view;
+  });
+
   it("touch targets are at least 44px on a phone", () => {
     const css = styleCss;
     const phone = css.slice(css.indexOf("@media (max-width: 760px)"));

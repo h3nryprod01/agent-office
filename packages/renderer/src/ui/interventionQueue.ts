@@ -142,6 +142,7 @@ export function mountInterventionQueue(
         } else if (!inbox) lastSig = "";
         return;
       }
+      const wasHidden = root.hidden;
       root.hidden = false;
       const focused = root.contains(document.activeElement) ? (document.activeElement as HTMLElement).closest<HTMLElement>("li") : null;
       const focusKey = focused?.dataset.key ?? null;
@@ -163,6 +164,7 @@ export function mountInterventionQueue(
       ];
       if (closedKeys && currentKeys.some((k) => !closedKeys!.has(k))) closedKeys = null;
       root.hidden = closedKeys !== null && view !== "inbox" && view !== "office";
+      if (wasHidden && !root.hidden) relaidAt = clock(); // a card that pops back under the pointer is armed like a new one
       if (sig !== lastSig) {
         lastSig = sig;
         relaidAt = clock();
