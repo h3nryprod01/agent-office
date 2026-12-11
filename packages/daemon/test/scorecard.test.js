@@ -104,7 +104,9 @@ test("output is aggregates only — no repo, task or findings text leaks", () =>
 });
 
 test("GET /scorecard?days=N", async () => {
-  const dir = fixture({ usages: [usage({})], reviews: [review({})] });
+  // The handler reads the real clock, so the rows must be recent relative to it, not to the fixed NOW.
+  const recent = new Date(Date.now() - 86_400_000).toISOString();
+  const dir = fixture({ usages: [usage({ ts: recent })], reviews: [review({ ts: recent })] });
   const handle = createScorecardHttpHandler({ execDir: dir });
   const run = (method, url) =>
     new Promise((resolve) => {
