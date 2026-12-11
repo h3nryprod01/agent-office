@@ -23,4 +23,4 @@ it("with the switch ON no sensitive name survives in any view", async () => {
   expect(surface).toMatch(/mcp__server-\d/);
   expect(document.body.dataset.presentation).toBe("on");
   expect(document.getElementById("present-badge")).not.toBeNull();
-});
+}, 30_000); // clicks every button the app has: more screens and rows, more time

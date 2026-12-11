@@ -253,7 +253,7 @@ function panelHtml(
     [t("wall.inProgress"), a.currentTool ? esc(toBusiness({ tool: a.currentTool })) : "—"],
     [t("panel.cwd"), a.cwd ? `<code>${esc(a.cwd)}</code>` : "—"],
     [t("panel.session"), `<code>${esc(shorten(a.sessionId))}</code>`],
-    [t("panel.reportsTo"), `<code>${esc(shorten(a.agentId))}</code>${a.parentId ? ` · thuộc <code>${esc(shorten(a.parentId))}</code>` : t("panel.topLevel")}`],
+    [t("panel.reportsTo"), `<code>${esc(shorten(a.agentId))}</code>${a.parentId ? `${esc(t("panel.belongsTo"))}<code>${esc(shorten(a.parentId))}</code>` : t("panel.topLevel")}`],
   ]
     .map(([k, v]) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`)
     .join("");
@@ -265,11 +265,11 @@ function panelHtml(
     </header>
     ${rows}
     ${sessionActionsHtml(a)}
-    <h3>Work item</h3>
+    <h3>${t("panel.workItem")}</h3>
     ${workItemSection}
     <h3>${t("panel.recentActivity")}</h3>
     <ul class="timeline">${timelineHtml(a.timeline, expandedTimeline)}</ul>
-    <h3>Transcript</h3>
+    <h3>${t("panel.transcript")}</h3>
     ${transcriptHtml(transcript, expandedTranscript, transcriptLimit)}
   `;
 }

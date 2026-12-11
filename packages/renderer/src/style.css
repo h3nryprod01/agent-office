@@ -280,15 +280,55 @@ body {
 }
 
 .queue-panel li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0 8px;
-  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px;
   margin: 4px 0;
   border-radius: 8px;
   background: rgba(127, 29, 29, 0.25);
   border-left: 3px solid #ef4444;
+}
+
+/* the row itself is a <button>: reachable with Tab, J/K and a finger */
+.queue-panel .row-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 8px;
+  padding: 4px 0;
+  min-height: 32px;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
+}
+
+.queue-panel .row-main:focus-visible,
+.queue-panel button:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+
+.queue-panel .queue-empty {
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.queue-panel .queue-hint {
+  margin-top: 6px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+@media (hover: none) {
+  .queue-panel .queue-hint {
+    display: none; /* no keyboard on a phone */
+  }
 }
 
 .queue-panel li.status-error {
@@ -322,7 +362,6 @@ body {
 .queue-panel li.approval {
   border-left-color: #4ade80;
   background: rgba(22, 101, 52, 0.25);
-  cursor: default;
 }
 
 .queue-panel .approve-actions {
@@ -333,7 +372,7 @@ body {
 .queue-panel .approve-actions button {
   border: none;
   border-radius: 6px;
-  padding: 3px 8px;
+  padding: 6px 10px;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -1623,7 +1662,6 @@ body:not([data-view="office"]) #app,
 body:not([data-view="office"]) #office-tabs,
 body:not([data-view="office"]) #controls,
 body:not([data-view="office"]) #timeline-bar,
-body:not([data-view="office"]) #queue-panel,
 body:not([data-view="office"]) #board,
 body:not([data-view="office"]) #orgchart,
 body:not([data-view="office"]) #building,
@@ -3427,3 +3465,136 @@ body[data-clean="on"] #chat-box {
 .first-run[data-mode="demo"] { border-color: #f59e0b; }
 .first-run[data-mode="demo"] strong { color: #fbbf24; letter-spacing: 0.06em; }
 .first-run button { cursor: pointer; }
+
+
+/* ── global "Needs you" inbox (2026-12-08): the queue lives on every screen ── */
+
+/* the inbox screen: the list IS the page */
+body[data-view="inbox"] .queue-panel {
+  position: static;
+  margin-left: var(--nav-w);
+  width: calc(100vw - var(--nav-w));
+  height: 100vh;
+  overflow: auto; /* body is overflow:hidden: the page scrolls itself */
+  border: none;
+  border-radius: 0;
+  padding: 24px 28px 200px; /* clears the fixed PM chat dock */
+  font-size: 15px;
+}
+body[data-view="inbox"] .queue-panel ul {
+  max-width: 760px;
+}
+body[data-view="inbox"] .queue-panel .row-main {
+  min-height: 44px;
+}
+
+/* every other screen except the office keeps it as a floating card in the corner */
+body:not([data-view="office"]):not([data-view="inbox"]) .queue-panel {
+  left: auto;
+  right: 12px;
+  max-height: 50vh;
+  overflow: auto;
+  z-index: 55;
+}
+
+/* the count rides on the rail icon, also while the rail is collapsed */
+#navbar .nav-item {
+  position: relative;
+}
+#navbar .nav-badge-alert {
+  background: #ef4444;
+  color: #fff;
+  font-weight: 700;
+}
+#navbar:not(:hover) .nav-badge-alert {
+  display: block;
+  position: absolute;
+  top: 4px;
+  left: 34px;
+  min-width: 16px;
+  padding: 0 4px;
+  font-size: 10px;
+}
+
+@media (max-width: 760px) {
+  body[data-view="inbox"] .queue-panel {
+    margin-left: 0;
+    width: 100vw;
+    height: calc(100vh - 56px);
+    height: calc(100dvh - 56px);
+    padding: 16px 12px 150px;
+  }
+  body:not([data-view="office"]):not([data-view="inbox"]) .queue-panel,
+  body[data-view="office"] .queue-panel {
+    left: 8px;
+    right: 8px;
+    top: 8px;
+    width: auto;
+    max-height: 40vh;
+    overflow: auto;
+  }
+  .queue-panel .row-main {
+    min-height: 44px;
+  }
+  .queue-panel .approve-actions button,
+  .queue-panel .dismiss {
+    min-height: 44px;
+    min-width: 44px;
+    font-size: 14px;
+  }
+  #navbar .nav-badge.nav-badge-alert,
+  #navbar:not(:hover) .nav-badge-alert {
+    display: block;
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 8px);
+    min-width: 16px;
+    padding: 0 4px;
+    font-size: 10px;
+  }
+}
+
+/* close button: only on the floating card of the non-office screens */
+.queue-panel .queue-close {
+  display: none;
+  float: right;
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 14px;
+  cursor: pointer;
+  min-width: 32px;
+  min-height: 32px;
+}
+body:not([data-view="office"]):not([data-view="inbox"]) .queue-panel .queue-close {
+  display: inline-block;
+}
+.queue-panel:focus {
+  outline: none; /* focus parks here when a row goes away */
+}
+@media (max-width: 760px) {
+  body:not([data-view="office"]):not([data-view="inbox"]) .queue-panel,
+  body[data-view="office"] .queue-panel {
+    max-height: 25vh;
+  }
+  .queue-panel .queue-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* the title row (with the close button) stays put while the floating card scrolls */
+body:not([data-view="office"]):not([data-view="inbox"]) .queue-panel h2 {
+  position: sticky;
+  top: -12px;
+  z-index: 1;
+  display: flow-root; /* contain the floated close button */
+  margin: -12px -12px 8px;
+  padding: 12px 12px 4px;
+  background: #0f172a;
+  border-radius: 12px 12px 0 0;
+}
+
+body:not([data-view="office"]):not([data-view="inbox"]) .queue-panel {
+  scroll-padding-top: 48px; /* J/K focus must not scroll a row under the sticky title */
+}

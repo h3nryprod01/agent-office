@@ -13,6 +13,8 @@ export interface NavItem {
 export interface NavbarHandle {
   /** Sync the active highlight to `key`. Visual only — does NOT re-fire onSelect. */
   select(key: string): void;
+  /** Set (or with 0 clear) the count badge on one item. Visual only. */
+  setBadge(key: string, count: number): void;
 }
 
 /**
@@ -47,7 +49,16 @@ export function mountNavbar(
     }
   }
 
-  return { select: (key: string) => { current = key; syncActive(); } };
+  function setBadge(key: string, count: number): void {
+    const btn = root.querySelector<HTMLElement>(`[data-nav="${CSS.escape(key)}"]`);
+    if (!btn) return;
+    const badge = btn.querySelector<HTMLElement>(".nav-badge");
+    if (count <= 0) return void badge?.remove();
+    if (badge) badge.textContent = String(count);
+    else btn.insertAdjacentHTML("beforeend", `<span class="nav-badge nav-badge-alert">${count}</span>`);
+  }
+
+  return { select: (key: string) => { current = key; syncActive(); }, setBadge };
 }
 
 function navButton(item: NavItem): string {
